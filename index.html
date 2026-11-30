@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Inspect Pokémon Game Boy Advance saves privately in your browser.">
+  <title>Pokémon Gen III Save Inspector</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./data.js"></script>
+  <script defer src="./save.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <main class="inspector">
+    <header class="page-header">
+      <div>
+        <h1>Pokémon Gen III Save Inspector</h1>
+        <p>Ruby, Sapphire, Emerald, FireRed &amp; LeafGreen</p>
+      </div>
+      <div class="file-controls">
+        <label class="visually-hidden" for="save-file">Choose a Pokémon save file</label>
+        <input id="save-file" type="file" accept=".sav,application/octet-stream">
+        <p id="file-status" role="status">Choose a .sav file. It stays in your browser.</p>
+      </div>
+    </header>
+
+    <nav class="view-switch" aria-label="Inspector views">
+      <button type="button" aria-pressed="true" aria-controls="overview" data-view="overview">Overview</button>
+      <button type="button" aria-pressed="false" aria-controls="storage" data-view="storage">PC boxes</button>
+      <button type="button" aria-pressed="false" aria-controls="pokemon" data-view="pokemon">Pokémon</button>
+    </nav>
+
+    <div class="workspace" data-view="overview">
+      <section id="overview" class="panel overview" aria-labelledby="overview-title">
+        <div class="section-heading">
+          <h2 id="overview-title">Save overview</h2>
+        </div>
+        <div class="trainer">
+          <strong id="trainer">No save loaded</strong>
+          <span id="game">—</span>
+        </div>
+        <dl class="trainer-data">
+          <div><dt>Trainer ID (TID)</dt><dd id="tid">—</dd></div>
+          <div><dt>Secret ID (SID)</dt><dd id="sid">—</dd></div>
+          <div><dt>Played time</dt><dd id="play-time">—</dd></div>
+          <div><dt id="clock-label">In-game clock</dt><dd id="clock">—</dd></div>
+        </dl>
+        <section class="overview-group" aria-labelledby="badges-title">
+          <div class="subheading">
+            <h3 id="badges-title">Badges</h3>
+            <span id="badge-count" class="quiet">— / 8</span>
+          </div>
+          <ul id="badges" class="badge-list"></ul>
+        </section>
+        <section class="overview-group" aria-labelledby="dex-title">
+          <div class="subheading">
+            <h3 id="dex-title">Pokédex</h3>
+            <button id="open-dex" class="small-button" type="button" disabled>View entries</button>
+          </div>
+          <p id="dex-summary" class="quiet">— seen · — caught</p>
+        </section>
+        <section class="overview-group trend" aria-labelledby="dewford-title">
+          <h3 id="dewford-title">Dewford trend phrase</h3>
+          <p id="trend-phrase" class="trend-phrase">—</p>
+          <div class="subheading">
+            <h3>Feebas tiles</h3>
+            <button id="open-route-map" class="small-button" type="button" aria-haspopup="dialog" aria-controls="route-dialog" disabled>View map</button>
+          </div>
+          <ul id="feebas-tiles" class="feebas-list" aria-label="Feebas tile numbers and coordinates"></ul>
+          <p id="feebas-note" class="quiet">—</p>
+        </section>
+      </section>
+
+      <section id="storage" class="panel storage" aria-labelledby="storage-title">
+        <div class="section-heading storage-heading">
+          <h2 id="storage-title">PC boxes</h2>
+          <div class="storage-actions">
+            <span id="storage-total" class="quiet">— / 420</span>
+            <button id="open-box-editor" class="small-button" type="button" aria-label="Edit PC boxes" aria-haspopup="dialog" disabled>Edit</button>
+          </div>
+        </div>
+        <ul id="boxes" class="box-list"></ul>
+      </section>
+
+      <section id="pokemon" class="panel pokemon" aria-labelledby="box-title">
+        <div class="section-heading">
+          <h2 id="box-title">Box 1</h2>
+          <span id="box-meta" class="quiet">— / 30</span>
+        </div>
+        <ol id="box-grid" class="pokemon-grid box-grid" aria-label="Selected box slots"></ol>
+        <div class="section-heading party-heading">
+          <h2 id="party-title">Party</h2>
+          <span id="party-count" class="quiet">— / 6</span>
+        </div>
+        <ol id="party-grid" class="pokemon-grid party-grid" aria-labelledby="party-title"></ol>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="box-editor" class="box-editor" aria-labelledby="box-editor-title">
+    <div class="section-heading">
+      <h2 id="box-editor-title">Edit PC boxes</h2>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </div>
+    <form id="box-edit-form">
+      <div class="box-editor-layout">
+        <div>
+          <p class="quiet">Box names can have up to eight characters.</p>
+          <table class="box-edit-table">
+            <thead><tr><th scope="col">Box</th><th scope="col">Name</th><th scope="col">Wallpaper</th></tr></thead>
+            <tbody id="box-edit-rows"></tbody>
+          </table>
+        </div>
+        <section class="box-import" aria-labelledby="box-import-title">
+          <h3 id="box-import-title">Import box names</h3>
+          <label for="box-import-names" class="quiet">Use <code>Box 3: (Trades)</code> to name a specific box, or paste plain names one per line starting at Box 1. Blank lines skip boxes in a plain list.</label>
+          <textarea id="box-import-names" rows="7" spellcheck="false" placeholder="Box 1: (Shiny)&#10;Box 3: (Trades)"></textarea>
+          <button id="box-import-button" type="button">Fill names</button>
+          <p id="box-import-status" class="quiet" role="status"></p>
+        </section>
+      </div>
+      <div class="box-editor-footer">
+        <p id="box-edit-error" class="quiet error" role="alert"></p>
+        <button id="box-download" type="submit" disabled>Download edited .sav</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="route-dialog" class="route-dialog" aria-labelledby="route-dialog-title">
+    <div class="section-heading">
+      <h2 id="route-dialog-title">Route 119 Feebas map</h2>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </div>
+    <div class="route-layout">
+      <div class="route-chart">
+        <div class="route-toolbar">
+          <span class="quiet">↑ North</span>
+          <label>Zoom
+            <select id="route-zoom">
+              <option value="10">Wide</option>
+              <option value="16" selected>Detail</option>
+              <option value="24">Close-up</option>
+            </select>
+          </label>
+        </div>
+        <div id="route-viewport" class="route-viewport" tabindex="0" role="region" aria-label="Scrollable Route 119 tile map">
+          <div id="route-map" class="route-map" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="route-spots">
+        <div class="subheading">
+          <h3>Feebas spots</h3>
+          <span class="quiet">x, y</span>
+        </div>
+        <ul id="route-tiles" class="route-tiles"></ul>
+      </div>
+      <section class="route-guide" aria-live="polite">
+        <h3 id="route-guide-title">Where to cast</h3>
+        <p id="route-location"></p>
+        <p id="route-cast"></p>
+      </section>
+      <ul class="route-key quiet" aria-label="Map key">
+        <li><span class="route-key-target" aria-hidden="true"></span>Feebas tile</li>
+        <li id="route-key-blocked" hidden><span class="route-key-blocked" aria-hidden="true"></span>Blocked tile</li>
+        <li><span class="route-key-water" aria-hidden="true"></span>Water</li>
+        <li><span class="route-key-rock" aria-hidden="true"></span>River rock</li>
+        <li><span class="route-key-falls" aria-hidden="true"></span>Waterfall</li>
+        <li><span class="route-key-bridge" aria-hidden="true"></span>Bridge</li>
+        <li><span class="route-key-stairs" aria-hidden="true"></span>River stairs</li>
+        <li><span class="route-key-landmark" aria-hidden="true">W</span>Weather Institute</li>
+        <li><span class="route-key-landmark" aria-hidden="true">H</span>Route 119 house</li>
+        <li><span class="route-key-landmark" aria-hidden="true">F</span>Fortree City exit</li>
+        <li><span class="route-key-landmark" aria-hidden="true">R</span>Route 118 exit</li>
+      </ul>
+    </div>
+  </dialog>
+
+  <dialog id="dex-dialog" aria-labelledby="dex-dialog-title">
+    <div class="section-heading">
+      <h2 id="dex-dialog-title">Pokédex entries</h2>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </div>
+    <div class="dex-controls">
+      <label>Pokédex
+        <select id="dex-scope">
+          <option value="regional">Regional</option>
+          <option value="national">National</option>
+        </select>
+      </label>
+      <label>Status
+        <select id="dex-filter">
+          <option value="all">All</option>
+          <option value="seen">Seen</option>
+          <option value="caught">Caught</option>
+          <option value="unseen">Unseen</option>
+        </select>
+      </label>
+      <label>Search
+        <input id="dex-search" type="search" placeholder="Name or number">
+      </label>
+    </div>
+    <table class="dex-table">
+      <thead><tr><th scope="col">No.</th><th scope="col">Species</th><th scope="col">Status</th></tr></thead>
+      <tbody id="dex-rows"></tbody>
+    </table>
+    <div class="dex-paging">
+      <button id="dex-prev" type="button">Previous</button>
+      <span id="dex-page" class="quiet" aria-live="polite"></span>
+      <button id="dex-next" type="button">Next</button>
+    </div>
+  </dialog>
+</body>
+</html>
