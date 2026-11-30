@@ -1,5 +1,7 @@
 # Pokémon Gen III Save Inspector
 
+[Open the live site](https://mankeymite.github.io/Gen3SaveInspector/)
+
 A browser-based save inspector and PC box editor for Pokémon Ruby, Sapphire, Emerald, FireRed, and LeafGreen. View trainer data, Pokédex progress, party and PC Pokémon, and Route 119 Feebas spots. Save files stay in your browser.
 
 Open `index.html` to run locally. To publish with GitHub Pages, select **Deploy from a branch** in **Settings → Pages** and choose your branch and **/ (root)**. The site requires no build step.
